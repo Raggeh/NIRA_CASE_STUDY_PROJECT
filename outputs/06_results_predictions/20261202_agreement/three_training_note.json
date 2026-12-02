@@ -1,0 +1,8 @@
+{
+  "model_3200": "Fit on the 3,200 agreed human labels, then applied to all 5,292 comments.",
+  "model_2092": "Fit only on the other 2,092 comments. Their labels are predictions from the 3,200 model, not human labels.",
+  "model_5292": "Fit on all 5,292 comments. The 3,200 keep the agreed human label. The other 2,092 use a prediction.",
+  "retrain": "The 2,092 labels are replaced by the first 5,292 model's predictions. Models B and C are fit again. Model A is not refit.",
+  "not_a_test": "Equal predictions are not a macro-F1 score and are not ground truth.",
+  "human_labels_on_2092": 0
+}

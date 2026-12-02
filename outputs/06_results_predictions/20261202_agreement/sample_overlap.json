@@ -1,0 +1,5 @@
+{
+  "unique_record_keys": 30,
+  "overlap_between_samples": 0,
+  "note": "Ten agreed comments, ten comments without an agreed training label, and ten further comments. The third group is not a separate dataset."
+}

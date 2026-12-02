@@ -40,31 +40,33 @@ The labels above are the model's own top terms. They are not validated names of 
 
 ## Supervised classification
 
-Each task compared five models on a stratified split of the 3,500 labeled comments: 70 percent train, 10 percent validation, and 20 percent test, with seed 42. The split is 2,450 / 350 / 700. The selected model is the one with the highest validation macro-F1. The test split was scored after selection and was not used to choose the model.
+The workbook still has 3,500 rows. A row is excluded from classifier training when the two annotators disagree on any of the four tasks. That removes 300 rows. Each task compared five models on a stratified split of the remaining 3,200 agreed comments: 70 percent train, 10 percent validation, and 20 percent test, with seed 42. The split is 2,240 / 320 / 640. The selected model is the one with the highest validation macro-F1. The test split was scored after selection and was not used to choose the model. The 300 disagreements stay in the workbook. Kappa is still calculated on all 3,500 rows.
 
 | task | selected_model | validation_macro_f1 | test_macro_f1 | test_weighted_f1 | test_accuracy |
 | --- | --- | --- | --- | --- | --- |
-| policy_relevance | logistic_regression | 0.632 | 0.693 | 0.856 | 0.857 |
-| feedback_type | logistic_regression | 0.626 | 0.663 | 0.716 | 0.710 |
-| topic | linear_svc | 0.560 | 0.596 | 0.683 | 0.684 |
-| sentiment | linear_svc | 0.707 | 0.650 | 0.797 | 0.803 |
+| policy_relevance | logistic_regression | 0.678 | 0.666 | 0.821 | 0.822 |
+| feedback_type | logistic_regression | 0.679 | 0.670 | 0.703 | 0.698 |
+| topic | complement_nb | 0.596 | 0.547 | 0.667 | 0.680 |
+| sentiment | logistic_regression | 0.589 | 0.663 | 0.792 | 0.789 |
 
-The TF-IDF classifiers use letter tokens and word bigrams. They do not use the function-word list, because that list was applied only to the topic models. The fifth model is logistic regression on the multilingual embeddings. Its score does not show that those embeddings understand Somali.
+The TF-IDF classifiers use word tokens of at least two letters, and word bigrams. They do not use the function-word list, because that list was applied only to the topic models. The fifth model is logistic regression on the multilingual embeddings. Its score does not show that those embeddings understand Somali.
 
-The performance result is the held-out test macro-F1 in the table above. The label written for each of the 5,292 comments is a prediction from the selected model after it was refit on the 3,500 labeled rows.
+The performance result is the held-out test macro-F1 in the table above. The label written for each of the 5,292 comments is a prediction from the selected model after it was refit on the 3,200 agreed rows.
 
 ## Corpus predictions and comment comparison
 
-The selected model for each task was refit on all 3,500 labeled comments and then applied to all 5,292 comments. The refit has seen the labels that a held-out test is meant to hide, so the agreement below is not the performance result. The performance result remains the test macro-F1 in the table above.
+The selected model for each task was refit on all 3,200 agreed comments and then applied to all 5,292 comments. The refit has seen the labels that a held-out test is meant to hide, so the agreement below is not the performance result. The performance result remains the test macro-F1 in the table above.
 
 | task | selected_model | heldout_test_macro_f1 | refit_agreement_macro_f1 | refit_agreement_accuracy |
 | --- | --- | --- | --- | --- |
-| policy_relevance | logistic_regression | 0.693 | 0.935 | 0.963 |
-| feedback_type | logistic_regression | 0.663 | 0.899 | 0.908 |
-| topic | linear_svc | 0.596 | 0.988 | 0.985 |
-| sentiment | linear_svc | 0.650 | 0.988 | 0.993 |
+| policy_relevance | logistic_regression | 0.666 | 0.938 | 0.964 |
+| feedback_type | logistic_regression | 0.670 | 0.911 | 0.919 |
+| topic | complement_nb | 0.547 | 0.929 | 0.937 |
+| sentiment | logistic_regression | 0.663 | 0.928 | 0.937 |
 
-The comment sample contains 30 unique comments: 10 annotated, 10 unlabeled, and 10 further comments. Overlap between the samples is 0. Every comment receives a prediction. The third sample is not a separate dataset. It is ten further comments drawn from the rows that were not already sampled. The unsupervised topic columns come from notebook 04 and use a different label space from the manual topic classes.
+A second comparison fits three models and is not a test. The first uses the 3,200 agreed human labels. The second uses only the other 2,092 comments, with the first model's predictions as labels. The third uses all 5,292 comments, with the agreed human labels plus those same predictions. On all 5,292 comments, the three predictions match on 4,810 policy rows, 4,333 feedback rows, 4,250 topic rows, and 4,533 sentiment rows. After one retrain of the second and third models, those counts are 4,787, 4,332, 4,239, and 4,519. The predictions do not become identical. This agreement is not macro-F1.
+
+The comment sample contains 30 unique comments: 10 with an agreed label, 10 without an agreed training label, and 10 further comments. Overlap between the samples is 0. Every comment receives a prediction. The third sample is not a separate dataset. It is ten further comments drawn from the rows that were not already sampled. The unsupervised topic columns come from notebook 04 and use a different label space from the manual topic classes.
 
 Predicted labels are model output. They were not manually corrected.
 
@@ -88,7 +90,7 @@ POST_10 has a confirmed publication date of 2025-10-18. The policy claim in that
 
 ## Figures
 
-The current scores and label counts are the tables above. The dashboard draws those charts from the `20261125_final` tables. The sequence figure is `outputs/07_events_timeline/20261125_final/figures/feedback_loop_sequence.png`.
+The current classifier scores and predicted label counts are the tables above, from `20261202_agreement`. Topic charts stay in `20261125_final`. The sequence figure is `outputs/07_events_timeline/20261125_final/figures/feedback_loop_sequence.png`. Predicted shares by period are in `outputs/07_events_timeline/20261202_agreement/predicted_label_shares_by_event_period.csv`.
 
 | file | reads_as |
 | --- | --- |
@@ -103,11 +105,11 @@ The current scores and label counts are the tables above. The dashboard draws th
 ## Limits
 
 - The annotated file has 3,500 rows joined to the raw corpus. Every row has an annotation id.
-- The four supervised tasks were retrained on those 3,500 rows. Seed 42. Selection used validation macro-F1 only.
+- The four supervised tasks were trained on the 3,200 rows where both annotators agreed. The 300 disagreements stay in the workbook and are not training labels. Seed 42. Selection used validation macro-F1 only.
 - Comments are short, mostly Somali, and written in informal Latin script. A few comments use Arabic script. Coherence and embedding distance are statistical descriptions, not a language-understanding test.
 - The largest classes are `relevant`, `complaint`, `other`, and `negative`. Macro-F1 gives equal weight to rare classes, including classes with few test rows.
 - Twenty-five annotation strings differ from the raw comment. Training used the raw working-corpus text. One difference is a redacted phone number. Excerpts in the sample redact phone-like strings.
-- The performance number is the held-out test macro-F1. The 5,292 predicted labels come from a model refit on every labeled row, so their agreement with the manual labels is not a second test score.
+- The performance number is the held-out test macro-F1. The 5,292 predicted labels come from a model refit on the 3,200 agreed rows, so their agreement with those labels is not a second test score.
 - A shared topic, a nearby date, or a large predicted class is not evidence that an institution responded to a comment.
 
 ## Files
@@ -116,7 +118,8 @@ The current scores and label counts are the tables above. The dashboard draws th
 - Exploratory analysis: `outputs/02_eda/20261125_final/`
 - Annotation audit: `outputs/03_annotation/20261125_final/`
 - Topic models: `outputs/04_topic_modeling/20261125_final/`. The cited model is NMF k=4.
-- Supervised comparison: `outputs/05_model_development/20261125_final/`
-- Predictions: `outputs/06_results_predictions/20261125_final/`
+- Supervised comparison: `outputs/05_model_development/20261202_agreement/`
+- Predictions: `outputs/06_results_predictions/20261202_agreement/`
+- Disagreement rows excluded from training: `outputs/03_annotation/20261202_agreement/excluded_disagreement_ids.csv`
 - Events, the page check, and the sequence figure: `outputs/07_events_timeline/20261125_final/`
 

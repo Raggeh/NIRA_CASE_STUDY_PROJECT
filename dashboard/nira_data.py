@@ -24,8 +24,8 @@ TASK_NAMES = {
     "sentiment": "Sentiment",
 }
 GROUP_NAMES = {
-    "annotated_manual_vs_predicted": "Annotated: manual versus predicted",
-    "unlabeled_raw_with_prediction": "Unlabeled raw comments",
+    "annotated_manual_vs_predicted": "Agreed label versus predicted",
+    "unlabeled_raw_with_prediction": "No agreed training label",
     "additional_predicted_comments": "Further predicted comments",
 }
 
@@ -73,9 +73,9 @@ def load():
         (ROOT / "outputs/04_topic_modeling/20261125_final/topic_model_selection.json").read_text(encoding="utf-8")
     )
     selected = json.loads(
-        (ROOT / "outputs/05_model_development/20261125_final/selected_models.json").read_text(encoding="utf-8")
+        (ROOT / "outputs/05_model_development/20261202_agreement/selected_models.json").read_text(encoding="utf-8")
     )
-    sample = pd.read_csv(ROOT / "outputs/06_results_predictions/20261125_final/comment_comparison_sample.csv")
+    sample = pd.read_csv(ROOT / "outputs/06_results_predictions/20261202_agreement/comment_comparison_sample.csv")
     if len(sample) != 30 or sample["record_key"].nunique() != 30:
         raise ValueError(f"Expected 30 unique comparison comments, found {len(sample)}")
 
@@ -96,16 +96,16 @@ def load():
         usecols=["topic_id", "assignment_status"],
     )
     predictions = pd.read_csv(
-        ROOT / "outputs/06_results_predictions/20261125_final/corpus_predictions.csv",
-        usecols=["record_key", "is_annotated"],
+        ROOT / "outputs/06_results_predictions/20261202_agreement/corpus_predictions.csv",
+        usecols=["record_key", "training_label"],
     )
-    predictions["is_annotated"] = predictions["is_annotated"].map(lambda value: str(value).lower() in {"true", "1", "yes"})
+    predictions["is_annotated"] = predictions["training_label"].astype(str).eq("True")
     if len(predictions) != 5292 or predictions["record_key"].nunique() != 5292:
         raise ValueError(f"Expected 5,292 unique prediction rows, found {len(predictions)}")
     if len(assignments) != 5292:
         raise ValueError(f"Expected 5,292 topic assignments, found {len(assignments)}")
     reports = json.loads(
-        (ROOT / "outputs/05_model_development/20261125_final/heldout_classification_reports.json").read_text(encoding="utf-8")
+        (ROOT / "outputs/05_model_development/20261202_agreement/heldout_classification_reports.json").read_text(encoding="utf-8")
     )
     quality = json.loads(
         (ROOT / "outputs/01_data_preparation/20261125_final/raw_quality_summary.json").read_text(encoding="utf-8")
@@ -128,7 +128,7 @@ def load():
     winners = {task: body["model"] for task, body in selected["tasks"].items()}
     matrices = {
         task: pd.read_csv(
-            ROOT / f"outputs/05_model_development/20261125_final/test_confusion_{task}.csv",
+            ROOT / f"outputs/05_model_development/20261202_agreement/test_confusion_{task}.csv",
             index_col=0,
         )
         for task in TASK_NAMES
@@ -151,16 +151,16 @@ def load():
             "model_name": selected["embedding_model"],
             "limitation": selected["language_limitation"],
         },
-        "validation": pd.read_csv(ROOT / "outputs/05_model_development/20261125_final/validation_scores.csv"),
-        "heldout": pd.read_csv(ROOT / "outputs/05_model_development/20261125_final/heldout_test_scores.csv"),
-        "splits": pd.read_csv(ROOT / "outputs/05_model_development/20261125_final/split_sizes.csv"),
+        "validation": pd.read_csv(ROOT / "outputs/05_model_development/20261202_agreement/validation_scores.csv"),
+        "heldout": pd.read_csv(ROOT / "outputs/05_model_development/20261202_agreement/heldout_test_scores.csv"),
+        "splits": pd.read_csv(ROOT / "outputs/05_model_development/20261202_agreement/split_sizes.csv"),
         "class_metrics": classification_rows(reports),
         "matrices": matrices,
-        "refit": pd.read_csv(ROOT / "outputs/06_results_predictions/20261125_final/refit_agreement.csv"),
-        "pseudo": pd.read_csv(ROOT / "outputs/06_results_predictions/20261125_final/comparison.csv"),
-        "distribution": pd.read_csv(ROOT / "outputs/06_results_predictions/20261125_final/label_distribution_comparison.csv"),
+        "refit": pd.read_csv(ROOT / "outputs/06_results_predictions/20261202_agreement/refit_agreement.csv"),
+        "three_fit": pd.read_csv(ROOT / "outputs/06_results_predictions/20261202_agreement/three_training_comparison.csv"),
+        "distribution": pd.read_csv(ROOT / "outputs/06_results_predictions/20261202_agreement/label_distribution_comparison.csv"),
         "sample": sample,
-        "overlap": json.loads((ROOT / "outputs/06_results_predictions/20261125_final/sample_overlap.json").read_text(encoding="utf-8")),
+        "overlap": json.loads((ROOT / "outputs/06_results_predictions/20261202_agreement/sample_overlap.json").read_text(encoding="utf-8")),
         "n_predictions": int(len(predictions)),
         "n_predicted_annotated": int(predictions["is_annotated"].sum()),
         "assignment_counts": assignment_counts,
@@ -169,7 +169,7 @@ def load():
             (ROOT / "outputs/07_events_timeline/20261125_final/event_period_definition.json").read_text(encoding="utf-8")
         ),
         "period_summary": pd.read_csv(ROOT / "outputs/07_events_timeline/20261125_final/event_period_summary.csv"),
-        "period_shares": pd.read_csv(ROOT / "outputs/07_events_timeline/20261125_final/predicted_label_shares_by_event_period.csv"),
+        "period_shares": pd.read_csv(ROOT / "outputs/07_events_timeline/20261202_agreement/predicted_label_shares_by_event_period.csv"),
         "responses": pd.read_csv(ROOT / "outputs/07_events_timeline/20261125_final/response_inventory_timeline.csv"),
         "source_posts": pd.DataFrame(source_check["posts"]),
         "named_posts": timeline.loc[timeline["comparison_response_ids"].fillna("").str.len() > 0],

@@ -1,0 +1,13 @@
+task,split,n_rows
+policy_relevance,train,2240
+policy_relevance,validation,320
+policy_relevance,test,640
+feedback_type,train,2240
+feedback_type,validation,320
+feedback_type,test,640
+topic,train,2240
+topic,validation,320
+topic,test,640
+sentiment,train,2240
+sentiment,validation,320
+sentiment,test,640

@@ -1,0 +1,12 @@
+{
+  "annotation_file": "Annotation Dataset/NIRA_Project_Final_Annotation.xlsx",
+  "annotation_file_unchanged": true,
+  "annotation_rows": 3500,
+  "agreed_training_rows": 3200,
+  "excluded_disagreement_rows": 300,
+  "corpus_rows": 5292,
+  "rows_with_a_prediction": 5292,
+  "human_training_labels": "agreed rows only",
+  "full_corpus_fit": "All 5,292 rows are in this second fit. Agreed rows keep the human label. Every other row uses the prediction from the agreed-row refit. This fit is not a held-out test.",
+  "kappa_unchanged": "Cohen kappa stays the figure computed on all 3,500 rows. Agreed-only training does not make kappa 1.0."
+}

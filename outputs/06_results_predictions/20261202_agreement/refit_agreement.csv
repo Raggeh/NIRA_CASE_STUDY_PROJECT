@@ -1,0 +1,5 @@
+task,selected_model,heldout_test_macro_f1,refit_agreement_macro_f1,refit_agreement_accuracy,training_rows,note
+policy_relevance,logistic_regression,0.6656931095685007,0.9384484218105725,0.9640625,3200,"Refit on the agreed rows only, then applied to all 5,292 comments. The refit figure is not a held-out test."
+feedback_type,logistic_regression,0.6698099578042067,0.9112651802036317,0.9190625,3200,"Refit on the agreed rows only, then applied to all 5,292 comments. The refit figure is not a held-out test."
+topic,complement_nb,0.5469649330534916,0.9292779108472502,0.936875,3200,"Refit on the agreed rows only, then applied to all 5,292 comments. The refit figure is not a held-out test."
+sentiment,logistic_regression,0.6634477937785564,0.9284503072561181,0.936875,3200,"Refit on the agreed rows only, then applied to all 5,292 comments. The refit figure is not a held-out test."

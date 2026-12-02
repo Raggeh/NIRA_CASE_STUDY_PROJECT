@@ -15,7 +15,7 @@ PALETTE = ["#0b4f86", "#1d6fb8", "#3d97d4", "#7ec8f8", "#9fd4f5", "#d5ebf8"]
 
 
 @st.cache_data(show_spinner=False)
-def data(result_run="20261125_final"):
+def data(result_run="20261202_agreement"):
     importlib.reload(nira_data)
     bundle = nira_data.load()
     eda = bundle["eda"]
@@ -313,7 +313,7 @@ def overview():
         "home",
     )
     guide([
-        ("database", f"The annotated file has {eda['annotated_comments']:,} comments. Every row has an annotation id."),
+        ("database", f"The annotated file has {eda['annotated_comments']:,} comments. The 300 disagreements were excluded from training. The classifiers were trained on the 3,200 agreed rows."),
         ("category", f"The cited topic model is {selection['selected_family']} {selection['selected_setting']}. LDA k=6 was compared and was not selected."),
         ("sync", "A shared topic or a nearby date is a comparison. It is not evidence that one item caused the next."),
     ])
@@ -348,15 +348,14 @@ def overview():
         ),
         width="stretch",
     )
-    section("mood", "Sentiment: manual labels and full-corpus predictions")
-    labeled = int(bundle["eda"]["annotated_comments"])
-    unlabeled = int(bundle["eda"]["raw_comments"]) - labeled
-    st.caption(f"The left series is the {labeled:,} labels in the annotated file. The right series is the selected model applied to all 5,292 comments. Predicted labels are not ground truth.")
+    section("mood", "Sentiment: agreed labels and full-corpus predictions")
+    training_rows = int(bundle["selected"]["training_rows"])
+    st.caption(f"The left series is the {training_rows:,} agreed labels used for training. The right series is the selected model applied to all 5,292 comments. Predicted labels are not ground truth.")
     sentiment = bundle["distribution"].loc[bundle["distribution"]["task"] == "sentiment"].copy()
-    manual = sentiment.loc[sentiment["scope"] == "manual_annotated"]
+    manual = sentiment.loc[sentiment["scope"] == "manual_agreed"]
     predicted = sentiment.loc[sentiment["scope"] == "refit_prediction_on_all_comments"]
     figure = go.Figure()
-    figure.add_bar(name=f"Annotated file · {labeled:,}", x=manual["label"], y=manual["n"], marker_color="#0b4f86")
+    figure.add_bar(name=f"Agreed labels · {training_rows:,}", x=manual["label"], y=manual["n"], marker_color="#0b4f86")
     figure.add_bar(name="Predicted · 5,292", x=predicted["label"], y=predicted["n"], marker_color="#7ec8f8")
     figure.update_layout(
         barmode="group",
@@ -371,8 +370,8 @@ def overview():
     figure.update_xaxes(showgrid=False, automargin=True)
     figure.update_yaxes(gridcolor="rgba(29,111,184,0.15)", automargin=True)
     st.plotly_chart(figure, width="stretch")
-    section("account_tree", "Model trained on all 3,500 labels")
-    st.caption("Each selected model is trained again on all 3,500 labeled comments and applied to all 5,292 comments. Validation only chooses the model. Test macro-F1 is a separate fit that left 700 labeled comments out. The 1,792 comments without a human label are predicted, not used as training labels.")
+    section("account_tree", "Model trained on the 3,200 agreed labels")
+    st.caption("Each selected model is trained again on the 3,200 comments where both annotators agreed, then applied to all 5,292 comments. Validation only chooses the model. Test macro-F1 is a separate fit that left 640 agreed comments out. The 300 disagreements were excluded from training. The remaining comments have a prediction and no agreed training label.")
     cards = st.columns(4)
     for column, (task, model) in zip(cards, bundle["winners"].items()):
         body = bundle["selected"]["tasks"][task]
@@ -539,23 +538,25 @@ def classification():
     winners = bundle["winners"]
     hero(
         "CLASSIFICATION",
-        "Trained on all 3,500 labels",
-        f"The model for each task is trained on all {int(bundle['eda']['annotated_comments']):,} labeled comments and applied to all 5,292 comments. Test macro-F1 comes from a separate fit that left 700 labeled comments out. The other comments have a prediction and no human label, so they are not training labels.",
+        "Trained on the 3,200 agreed labels",
+        "The model for each task is trained on the 3,200 comments where both annotators agreed, then applied to all 5,292 comments. Test macro-F1 comes from a separate fit that left 640 agreed comments out. The 300 disagreements were excluded from training.",
         "account_tree",
     )
     guide([
-        ("compare_arrows", f"Agreement between the {int(bundle['eda']['annotated_comments']):,} labeled rows and the predictions on those same comments."),
+        ("compare_arrows", "Agreement between the 3,200 agreed labels and the predictions on those same comments."),
         ("bar_chart", "Validation scores for the five compared models."),
         ("grid_on", "Held-out precision, recall, F1, and the test confusion matrix."),
     ])
-    section("compare_arrows", "All 3,500 labels in training, then all 5,292 comments")
-    labeled = int(bundle["eda"]["annotated_comments"])
-    unlabeled = int(bundle["eda"]["raw_comments"]) - labeled
-    st.warning(f"These matches are on the {labeled:,} labeled rows. The model was refit on those labels first, so this agreement is not the test score. The other {unlabeled:,} comments have a prediction and no row in the annotated file.")
+    section("compare_arrows", "3,200 agreed labels in training, then all 5,292 comments")
+    labeled = int(bundle["selected"]["training_rows"])
+    st.warning(f"These matches are on the {labeled:,} agreed rows. The model was refit on those labels first, so this agreement is not the test score. The other {5292 - labeled:,} comments have a prediction and no agreed training label.")
     agreement = bundle["refit"].copy()
     agreement["Task"] = agreement["task"].map(TASK_NAMES)
     agreement["Model"] = agreement["selected_model"].map(model_name)
-    agreement["Matching comments"] = agreement["refit_agreement_accuracy"].map(lambda value: f"{int(round(value * labeled)):,} of {labeled:,}")
+    agreement["Matching comments"] = [
+        f"{int(round(accuracy * rows)):,} of {int(rows):,}"
+        for accuracy, rows in zip(agreement["refit_agreement_accuracy"], agreement["training_rows"])
+    ]
     agreement["Accuracy"] = agreement["refit_agreement_accuracy"].map(lambda value: f"{value:.3f}")
     agreement["Agreement macro-F1"] = agreement["refit_agreement_macro_f1"].map(lambda value: f"{value:.3f}")
     agreement["Test macro-F1"] = agreement["heldout_test_macro_f1"].map(lambda value: f"{value:.3f}")
@@ -564,23 +565,20 @@ def classification():
         width="stretch",
         hide_index=True,
     )
-    section("model_training", f"Retraining with predicted labels for the {unlabeled:,} comments")
+    section("model_training", "Three fits on the same 5,292 comments")
     st.caption(
-        f"The original test model, fit on the training split, labelled the {unlabeled:,} comments that are not in the annotated file. "
-        "Those predictions were added to the training labels, and the same model was trained again. "
-        "The test comments were left out of that training. The last column is agreement after a fit on all labeled rows plus the same predictions. "
-        "That agreement is not a test score."
+        "One model is fit on the 3,200 agreed human labels. A second is fit only on the other 2,092 comments, using the first model's predictions as labels. "
+        "A third is fit on all 5,292, using the agreed human labels plus those same predictions. "
+        "The table counts comments where all three predictions are the same. After one retrain, the 2,092 predicted labels are replaced and the second and third models are fit again. "
+        "The first model is not refit. This count is not macro-F1 and not a test score."
     )
-    pseudo = bundle["pseudo"].copy()
-    pseudo["Task"] = pseudo["task"].map(TASK_NAMES)
-    pseudo["Original test macro-F1"] = pseudo["original_test_macro_f1"].map(lambda value: f"{value:.3f}")
-    pseudo["Retrained test macro-F1"] = pseudo["pseudo_heldout_test_macro_f1"].map(lambda value: f"{value:.3f}")
-    pseudo["Combined agreement macro-F1"] = pseudo["combined_agreement_macro_f1"].map(lambda value: f"{value:.3f}")
-    st.dataframe(
-        pseudo[["Task", "Original test macro-F1", "Retrained test macro-F1", "Combined agreement macro-F1"]],
-        width="stretch",
-        hide_index=True,
-    )
+    three = bundle["three_fit"].copy()
+    three = three.loc[(three["left"] == "all_three") & (three["group"] == "all_5292")]
+    wide = three.pivot(index="task", columns="round", values="n_same").reset_index()
+    wide["Task"] = wide["task"].map(TASK_NAMES)
+    wide["First round"] = wide["first"].map(lambda value: f"{int(value):,} of 5,292")
+    wide["After one retrain"] = wide["retrain"].map(lambda value: f"{int(value):,} of 5,292")
+    st.dataframe(wide[["Task", "First round", "After one retrain"]], width="stretch", hide_index=True)
     task = st.selectbox("Task", list(TASK_NAMES), format_func=lambda key: TASK_NAMES[key])
     winner = winners[task]
     score = bundle["heldout"].loc[bundle["heldout"]["task"] == task].iloc[0]
@@ -635,12 +633,12 @@ def classification():
     )
     heat.update_layout(title=dict(text=f"Test confusion · {TASK_NAMES[task]} · {model_name(winner)}", font=dict(size=16)))
     st.plotly_chart(layout(heat, 360), width="stretch")
-    section("label", "Manual labels beside full-corpus predictions")
+    section("label", "Agreed labels beside full-corpus predictions")
     part = bundle["distribution"].loc[bundle["distribution"]["task"] == task]
-    manual = part.loc[part["scope"] == "manual_annotated"]
+    manual = part.loc[part["scope"] == "manual_agreed"]
     predicted = part.loc[part["scope"] == "refit_prediction_on_all_comments"]
     grouped = go.Figure()
-    grouped.add_bar(name=f"Annotated file · {int(bundle['eda']['annotated_comments']):,}", x=manual["label"], y=manual["n"], marker_color="#0b4f86")
+    grouped.add_bar(name=f"Agreed labels · {int(bundle['selected']['training_rows']):,}", x=manual["label"], y=manual["n"], marker_color="#0b4f86")
     grouped.add_bar(name="Predicted · 5,292", x=predicted["label"], y=predicted["n"], marker_color="#7ec8f8")
     grouped.update_layout(
         barmode="group",
@@ -660,10 +658,10 @@ def classification():
     st.caption(f"{overlap['unique_record_keys']} unique comments. Overlap between the three groups is {overlap['overlap_between_samples']}.")
     sample = bundle["sample"].copy()
     sample["group"] = sample["sample_group"].map(GROUP_NAMES)
-    choice = st.radio("Comment group", ["All 30", "Annotated 10", "Unlabeled 10", "Further 10"], horizontal=True)
+    choice = st.radio("Comment group", ["All 30", "Agreed 10", "No agreed label 10", "Further 10"], horizontal=True)
     group_key = {
-        "Annotated 10": "annotated_manual_vs_predicted",
-        "Unlabeled 10": "unlabeled_raw_with_prediction",
+        "Agreed 10": "annotated_manual_vs_predicted",
+        "No agreed label 10": "unlabeled_raw_with_prediction",
         "Further 10": "additional_predicted_comments",
     }.get(choice)
     if group_key:
@@ -825,7 +823,7 @@ def quality():
     left, right = st.columns(2)
     left.plotly_chart(
         bar_chart(
-            ["Annotated and predicted", "Predicted only"],
+            ["Agreed training label", "No agreed training label"],
             [bundle["n_predicted_annotated"], bundle["n_predictions"] - bundle["n_predicted_annotated"]],
             "Prediction file",
         ),
@@ -846,8 +844,8 @@ def quality():
         f"Arabic script: {int(raw['arabic_script'])}. Styled Latin: {int(raw['styled_latin'])}. "
         "Embedding scores do not show that the multilingual model understands Somali."
     )
-    section("balance", f"Label balance inside the {int(bundle['eda']['annotated_comments']):,}")
-    st.caption("Each row is one annotated field. The largest class is the most common manual label in that field. The final workbook has no actor column. The first annotator coded actor alone, and it is not one of the four trained tasks.")
+    section("balance", f"Label balance inside the {int(bundle['eda']['annotated_comments']):,} workbook rows")
+    st.caption("Each row is one annotated field in the full workbook, including the 300 disagreements. Training uses the 3,200 agreed rows. The largest class is the most common manual label in that field. The final workbook has no actor column. The first annotator coded actor alone, and it is not one of the four trained tasks.")
     balance = bundle["balance"]
     st.dataframe(balance, width="stretch", hide_index=True)
     st.plotly_chart(

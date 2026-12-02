@@ -1,5 +1,7 @@
 NIRA_Facebook_Datasets_5292.csv
 raw_corpus_working.csv
+annotation_linked.csv
+text_mismatch_register.csv
 Annotation Dataset/
 Thesis/
 ~$*.docx

@@ -17,5 +17,5 @@
     "topic": 0.98,
     "sentiment": 0.989
   },
-  "decision": "Training labels are the final column in NIRA_Project_Final_Annotation.xlsx. Raggeh and Sodal coded the four tasks. Cohen kappa is 0.962, 0.944, 0.980 and 0.989. Where they agreed, the final is that label. Where they differed, the final is the one of those two labels the comment supports. No codebook file is stored."
+  "decision": "Raggeh and Sodal coded the four tasks. Cohen kappa is 0.962, 0.944, 0.980 and 0.989 on all 3,500 rows. The 300 rows where they disagreed were excluded from training. The classifiers were trained on the 3,200 agreed rows. No codebook file is stored."
 }

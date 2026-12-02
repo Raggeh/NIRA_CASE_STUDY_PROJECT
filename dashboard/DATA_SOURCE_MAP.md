@@ -23,18 +23,19 @@ The application is `dashboard/streamlit_app.py`. It reads saved outputs through 
 | Topic examples | `outputs/04_topic_modeling/20261125_final/selected_topic_examples.csv` | Topics | Representative excerpts | Phone-like text redacted |
 | Topic assignments | `outputs/04_topic_modeling/20261125_final/topic_assignments.csv` | Quality | Assigned 5,211, unassigned 81 | 5,292 rows |
 | Embedding note | `outputs/04_topic_modeling/20261125_final/embedding_model.json` | Overview, Classification | MiniLM model name and limit | Not an XLM-RoBERTa result |
-| Selected models | `outputs/05_model_development/20261125_final/selected_models.json` | Overview, Classification, Quality | Winners, seed 42 | Test not used for selection |
-| Validation scores | `outputs/05_model_development/20261125_final/validation_scores.csv` | Classification | Five models, four tasks | Loaded |
-| Held-out scores | `outputs/05_model_development/20261125_final/heldout_test_scores.csv` | Classification | Test macro-F1 and accuracy | Loaded |
-| Classification report | `outputs/05_model_development/20261125_final/heldout_classification_reports.json` | Classification | Precision, recall, F1, support | Selected models only |
-| Confusion matrices | `outputs/05_model_development/20261125_final/test_confusion_*.csv` | Classification | Test counts | Four tasks |
-| Split sizes | `outputs/05_model_development/20261125_final/split_sizes.csv` | Classification | 2,450 / 350 / 700 | Loaded |
-| Corpus predictions | `outputs/06_results_predictions/20261125_final/corpus_predictions.csv` | Overview, Quality | Prediction coverage | 5,292 unique keys, 3,500 annotated |
-| Label distribution | `outputs/06_results_predictions/20261125_final/label_distribution_comparison.csv` | Overview, Classification | Annotated versus predicted counts | Loaded |
-| Refit agreement | `outputs/06_results_predictions/20261125_final/refit_agreement.csv` | Classification | Not a test score | Loaded |
-| Comparison sample | `outputs/06_results_predictions/20261125_final/comment_comparison_sample.csv` | Exploration, Classification | 30 excerpts | No group overlap |
+| Selected models | `outputs/05_model_development/20261202_agreement/selected_models.json` | Overview, Classification, Quality | Winners, seed 42, 3,200 training rows | Test not used for selection |
+| Validation scores | `outputs/05_model_development/20261202_agreement/validation_scores.csv` | Classification | Five models, four tasks | Loaded |
+| Held-out scores | `outputs/05_model_development/20261202_agreement/heldout_test_scores.csv` | Classification | Test macro-F1 and accuracy | Loaded |
+| Classification report | `outputs/05_model_development/20261202_agreement/heldout_classification_reports.json` | Classification | Precision, recall, F1, support | Selected models only |
+| Confusion matrices | `outputs/05_model_development/20261202_agreement/test_confusion_*.csv` | Classification | Test counts | Four tasks |
+| Split sizes | `outputs/05_model_development/20261202_agreement/split_sizes.csv` | Classification | 2,240 / 320 / 640 | Loaded |
+| Corpus predictions | `outputs/06_results_predictions/20261202_agreement/corpus_predictions.csv` | Overview, Quality | Prediction coverage | 5,292 unique keys, 3,200 agreed training rows |
+| Label distribution | `outputs/06_results_predictions/20261202_agreement/label_distribution_comparison.csv` | Overview, Classification | Agreed versus predicted counts | Loaded |
+| Refit agreement | `outputs/06_results_predictions/20261202_agreement/refit_agreement.csv` | Classification | Not a test score | Loaded |
+| Three-fit comparison | `outputs/06_results_predictions/20261202_agreement/three_training_comparison.csv` | Classification | Same prediction across three fits | Not macro-F1 |
+| Comparison sample | `outputs/06_results_predictions/20261202_agreement/comment_comparison_sample.csv` | Exploration, Classification | 30 excerpts | No group overlap |
 | Post timeline | `outputs/07_events_timeline/20261125_final/post_timeline.csv` | Exploration, Feedback | Linkage and evidence status | 19 posts |
-| Period tables | `outputs/07_events_timeline/20261125_final/event_period_summary.csv` and `predicted_label_shares_by_event_period.csv` | Feedback | Pre, event day, post | 2,141 / 140 / 1,219 annotated |
+| Period tables | `outputs/07_events_timeline/20261125_final/event_period_summary.csv` and `outputs/07_events_timeline/20261202_agreement/predicted_label_shares_by_event_period.csv` | Feedback | Pre, event day, post | 2,141 / 140 / 1,219 are workbook labels. Predicted shares use the 3,200-row refit |
 | Response inventory | `outputs/07_events_timeline/20261125_final/response_inventory_timeline.csv` | Feedback | RESP_001 to RESP_005 | Loaded |
 | Source check | `outputs/07_events_timeline/20261125_final/source_check.json` | Feedback | POST_17 and POST_18 screenshot captions | Audio not transcribed |
 | Feedback figure | `outputs/07_events_timeline/20261125_final/figures/feedback_loop_sequence.png` | Feedback | Sequence figure | Loaded |
@@ -64,7 +65,7 @@ Tested in the browser at `http://127.0.0.1:8502` on 19 October 2026.
 | Overview | Loaded. Counts 5,292, 3,500 annotated, 5,292 predictions, 4 cited topics, 19 posts, 0 direct links. |
 | Data Exploration | Loaded. Missing cells are 0. Exact duplicates are 0. Within-post duplicate IDs are 0. Search `POST_08` returned 1 post and 236 comments. |
 | Topics | Loaded. The cited model is NMF k=4. |
-| Classification | Reads `outputs/05_model_development/20261125_final`. Policy test macro-F1 is 0.693. |
+| Classification | Reads `outputs/05_model_development/20261202_agreement`. Policy test macro-F1 is 0.666. |
 | Feedback Loop | Loaded. POST_08 date 2026-07-06, POST_17 qualifier, and the sequence figure are present. |
 | Data Quality | The status table shows 5,292 raw rows. The annotation file has no correction-register row. |
 | Dark theme | Main background became `#0d2233` and cards `#14324a`. |

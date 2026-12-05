@@ -96,19 +96,19 @@ function renderOverview() {
   const topic = DATA.topics.selection;
   const direct = (DATA.loop.linkage.find((row) => row.linkage_class === "directly linked") || { n_posts: 0 }).n_posts;
   const sentiment = DATA.classification.distribution.filter((row) => row.task === "sentiment");
-  const manual = sentiment.filter((row) => row.scope === "manual_annotated");
+  const manual = sentiment.filter((row) => row.scope === "manual_agreed");
   const predicted = sentiment.filter((row) => row.scope === "refit_prediction_on_all_comments");
   return `${hero("home", "NIRA · RESEARCH DASHBOARD", "National ID Policy Feedback", "Saved results for the Facebook comment corpus: annotation, topic models, classifiers, and the response register.")}
     ${guide([
       ["database", "Raw comments, manual annotations, and model predictions are three different counts."],
-      ["category", "The cited topic model is the function-word LDA run, not the earlier NMF run."],
+      ["category", "The cited topic model is NMF k=4. LDA k=6 was compared and was not selected."],
       ["sync", "A shared topic or a nearby date is a comparison. It is not evidence that one item caused the next."],
     ])}
     <div class="metrics metrics-6">
       ${metric("database", "Raw Facebook comments", num(DATA.overview.raw_comments))}
       ${metric("edit_note", "Manually annotated", num(DATA.overview.annotated_comments))}
       ${metric("model_training", "Comments with a prediction", num(DATA.overview.raw_comments))}
-      ${metric("category", "Cited LDA topics", num(topic.n_topics))}
+      ${metric("category", "Cited topics", num(topic.n_topics))}
       ${metric("campaign", "Source posts", num(DATA.overview.source_posts))}
       ${metric("link_off", "Directly linked posts", num(direct))}
     </div>
@@ -121,11 +121,11 @@ function renderOverview() {
     ${heading("category", "Cited topic sizes")}
     <article class="panel">${chart([...DATA.topics.terms].sort((a, b) => b.n_comments - a.n_comments).map((row) => `Topic ${row.topic_id}`), [...DATA.topics.terms].sort((a, b) => b.n_comments - a.n_comments).map((row) => row.n_comments), `${topic.selected_family} ${topic.selected_setting} · ${num(topic.unassigned_comments)} comments unassigned`)}</article>
     ${heading("mood", "Sentiment: manual labels and full-corpus predictions")}
-    <p class="muted">The left series is the 1,199 manual labels. The right series is the selected model applied to all 5,292 comments. Predicted labels are not ground truth.</p>
+    <p class="muted">The left series is the 3,200 agreed labels. The right series is the selected model applied to all 5,292 comments. Predicted labels are not ground truth.</p>
     <article class="panel">${groupedChart(
       [...new Set([...manual, ...predicted].map((row) => row.label))],
       [
-        ["Manual · 1,199", [...new Set([...manual, ...predicted].map((row) => row.label))].map((label) => (manual.find((row) => row.label === label) || { n: 0 }).n), "#0b4f86"],
+        ["Agreed · 3,200", [...new Set([...manual, ...predicted].map((row) => row.label))].map((label) => (manual.find((row) => row.label === label) || { n: 0 }).n), "#0b4f86"],
         ["Predicted · 5,292", [...new Set([...manual, ...predicted].map((row) => row.label))].map((label) => (predicted.find((row) => row.label === label) || { n: 0 }).n), "#7ec8f8"],
       ],
       "Sentiment counts",
@@ -138,12 +138,11 @@ function renderOverview() {
     <details class="expander" open>
       <summary>Methodological limits</summary>
       <ul>
-        <li>Only ${num(DATA.overview.annotated_comments)} of ${num(DATA.overview.raw_comments)} comments have a manual label (${(DATA.overview.annotated_share * 100).toFixed(1)} percent), because the time available for manual annotation was limited. The other 4,093 comments were not annotated and have predictions only.</li>
+        <li>The workbook has ${num(DATA.overview.annotated_comments)} annotated comments. The 300 disagreements were excluded from training, so the classifiers use 3,200 agreed rows. The other 1,792 comments are outside the workbook and have predictions only.</li>
         <li>No stance task was annotated or modelled.</li>
-        <li>BERTopic uses paraphrase-multilingual-MiniLM-L12-v2. That embedding does not show that the model understands Somali.</li>
-        <li>Embedding scores do not establish that the multilingual model understands Somali.</li>
+        <li>The embedding model is paraphrase-multilingual-MiniLM-L12-v2. A score from it does not show that the embedding understands Somali.</li>
         <li>Directly linked posts in the response register: ${num(direct)}. Pre/post shares are descriptive.</li>
-        <li>A codebook and a second coder are not part of the saved study files.</li>
+        <li>Raggeh and Sodal coded the four tasks. Cohen's kappa on all 3,500 rows is 0.962, 0.944, 0.980, and 0.989. The 300 disagreements were excluded from training.</li>
       </ul>
     </details>`;
 }
@@ -191,7 +190,7 @@ function renderTopics() {
   const selection = DATA.topics.selection;
   return `${hero("category", "TOPIC MODELING", `Cited model: ${selection.selected_family} ${selection.selected_setting}`, `${selection.selection_rule} Manual topic labels were not the training target.`)}
     ${guide([
-      ["emoji_events", "LDA k=6 is the cited model because it had the highest coherence among coverage-eligible candidates."],
+      ["emoji_events", "NMF k=4 is the cited model because it had the highest coherence among coverage-eligible candidates. LDA k=6 was compared and was not selected."],
       ["compare", "NMF, LDA, and BERTopic from the function-word run are in one comparison table."],
       ["abc", "Top terms are statistical word forms, not confirmed policy-theme names."],
     ])}
@@ -210,7 +209,7 @@ function renderTopics() {
       true,
     )}</article>
     ${table(["Family", "Setting", "Topics", "Coherence", "Diversity", "Coverage", "Status"], DATA.topics.comparison.map((row) => {
-      const winner = row.family === "LDA" && row.setting === "k=6";
+      const winner = row.family === "NMF" && row.setting === "k=4";
       const eligible = Number(row.coverage) >= 0.8;
       return { winner, cells: [esc(row.family), esc(row.setting), num(row.n_topics), f1(row.coherence_c_npmi), f1(row.topic_diversity), pct(row.coverage), winner ? "Selected" : eligible ? "Compared" : "Below 80 percent coverage"] };
     }))}
@@ -219,9 +218,9 @@ function renderTopics() {
     <details class="expander">
       <summary>How this differs from the manual topic labels</summary>
       <ul>
-        <li>The six topics above were discovered from all ${num(selection.comments_in_corpus)} comments.</li>
+        <li>The four topics above were discovered from all ${num(selection.comments_in_corpus)} comments.</li>
         <li>The supervised topic task uses eight manual categories. Those categories were not the topic-model target.</li>
-        <li>BERTopic in this run covered ${pct(DATA.topics.comparison.find((row) => row.family === "BERTopic").coverage)}, so it was not coverage-eligible.</li>
+        <li>AfriBERTa and AfroXLMR BERTopic models were compared and were not selected because their coherence was lower than NMF k=4.</li>
         <li>${esc(selection.language_limitation)}</li>
       </ul>
     </details>`;
@@ -233,16 +232,16 @@ function renderClassification() {
   const score = DATA.classification.heldout.find((row) => row.task === selectedTask);
   const taskRows = DATA.classification.validation.filter((row) => row.task === selectedTask).sort((a, b) => a.macro_f1 - b.macro_f1);
   const matrix = DATA.classification.confusion[selectedTask];
-  const scopes = [["manual_annotated", "Manual labels, 1,199"], ["refit_prediction_on_all_comments", "Selected model on all 5,292"]];
-  return `${hero("account_tree", "CLASSIFICATION", "Four tasks, selected on validation macro-F1", "The test split was scored after the model was chosen. Labels on all 5,292 comments come from a refit on the 1,199 annotated rows.")}
+  const scopes = [["manual_agreed", "Agreed labels, 3,200"], ["refit_prediction_on_all_comments", "Selected model on all 5,292"]];
+  return `${hero("account_tree", "CLASSIFICATION", "Trained on the 3,200 agreed labels", "The test split was scored after the model was chosen. Labels on all 5,292 comments come from a refit on the 3,200 agreed rows. The 300 disagreements were excluded from training.")}
     ${guide([
-      ["compare_arrows", "Agreement between the 1,199 human labels and the predictions on those same comments."],
+      ["compare_arrows", "Agreement between the 3,200 agreed labels and the predictions on those same comments."],
       ["bar_chart", "Validation scores for the five compared models."],
       ["grid_on", "Held-out precision, recall, F1, and the test confusion matrix."],
     ])}
     ${heading("compare_arrows", "Agreement with the human labels")}
-    <article class="callout"><strong>These matches are on the 1,199 annotated comments only.</strong> The model was refit on those labels first, so this agreement is not the test score. The other 4,093 comments have a prediction and no human label.</article>
-    ${table(["Task", "Model", "Matching comments", "Accuracy", "Agreement macro-F1", "Test macro-F1"], DATA.classification.refit.map((row) => ({ cells: [esc(TASKS[row.task]), esc(modelName(row.selected_model)), `${num(Math.round(row.refit_agreement_accuracy * 1199))} of 1,199`, f1(row.refit_agreement_accuracy), f1(row.refit_agreement_macro_f1), f1(row.heldout_test_macro_f1)] })))}
+    <article class="callout"><strong>These matches are on the 3,200 agreed comments.</strong> The model was refit on those labels first, so this agreement is not the test score. The other 2,092 comments have a prediction and no agreed training label.</article>
+    ${table(["Task", "Model", "Matching comments", "Accuracy", "Agreement macro-F1", "Test macro-F1"], DATA.classification.refit.map((row) => ({ cells: [esc(TASKS[row.task]), esc(modelName(row.selected_model)), `${num(Math.round(row.refit_agreement_accuracy * 3200))} of 3,200`, f1(row.refit_agreement_accuracy), f1(row.refit_agreement_macro_f1), f1(row.heldout_test_macro_f1)] })))}
     <label class="field">Task
       <select id="task-select">${Object.entries(TASKS).map(([key, label]) => `<option value="${key}" ${key === selectedTask ? "selected" : ""}>${esc(label)}</option>`).join("")}</select>
     </label>
@@ -356,19 +355,18 @@ function renderLoop() {
 }
 
 function renderQuality() {
-  const correction = DATA.quality.corrections[0];
   const raw = DATA.exploration.lengths.find((row) => row.group === "raw_corpus");
   return `${hero("verified", "DATA QUALITY", "What was checked and what stays limited", "The raw file and the annotation workbook were not overwritten. Predictions are model output, not corrected ground truth.")}
     ${guide([
-      ["fact_check", "Text match for the 1,199 annotated comments: 1,174 exact, 12 spacing or line breaks, and 13 content differences."],
-      ["space_bar", "The 12 spacing comments stayed in training. Whitespace was collapsed before the model saw them."],
-      ["edit_note", "The registered correction for ANN_0031. The original file was not changed and the models were not retrained."],
-      ["balance", "How common each manual label is inside the 1,199."],
+      ["fact_check", "Text match for the 3,500 annotated comments: 3,475 exact, 12 spacing or line breaks, and 13 content differences."],
+      ["space_bar", "The 13 content differences were retained. The workbook was not overwritten."],
+      ["edit_note", "The 3,500-row workbook has no correction-register row."],
+      ["balance", "How common each manual label is inside the 3,500-row workbook, including the 300 disagreements. Training uses the 3,200 agreed rows."],
     ])}
     ${heading("fact_check", "Text match")}
     <div class="cards-3">${DATA.quality.text_match.map((row) => metric("fact_check", row.text_match_status, num(row.n_comments))).join("")}</div>
-    <p class="muted"><span class="mi">space_bar</span>The 12 spacing comments stayed in training. Whitespace was collapsed before the model saw them.</p>
-    <article class="callout"><strong><span class="mi">edit_note</span>${esc(correction.annotation_id)} sentiment</strong><br>${esc(correction.original_value)} was registered as ${esc(correction.corrected_value)} on ${esc(correction.corrected_on)}. ${esc(correction.reason)} The original workbook was not changed, and the models were not retrained.</article>
+    <p class="muted"><span class="mi">space_bar</span>Of the 3,500 annotated comments, 3,475 match the raw text exactly, 12 differ only by spacing or line breaks, and 13 differ in content.</p>
+    <article class="callout"><strong><span class="mi">edit_note</span>No correction-register row</strong><br>The 3,500-row workbook does not store a correction. The 300 disagreements were excluded from training, and kappa is still calculated on all 3,500 rows.</article>
     <div class="split">
       <article class="panel card"><h3><span class="mi">key</span>Identifiers</h3><p>comment_id restarts inside each post. The join key is the stripped post URL plus the comment id. Collection date is the collection time, never the publication date.</p></article>
       <article class="panel card"><h3><span class="mi">translate</span>Language</h3><p>${num(raw.phone_like)} raw comments matched a phone pattern and are redacted. Arabic script: ${num(raw.arabic_script)}. Styled Latin: ${num(raw.styled_latin)}. Embedding scores do not show that the multilingual model understands Somali.</p></article>
